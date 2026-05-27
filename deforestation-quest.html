@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>La Quête de la Forêt</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300&display=swap');
+
+  :root {
+    --forest-dark: #0a1a0e;
+    --forest-mid: #1a3a20;
+    --forest-green: #2d6a2d;
+    --leaf: #4a9e4a;
+    --gold: #c9a84c;
+    --gold-light: #f0d080;
+    --danger: #8b1a1a;
+    --danger-light: #e05050;
+    --parchment: #f5e8c8;
+    --ink: #2a1a0a;
+    --mist: rgba(200,230,200,0.08);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--forest-dark);
+    font-family: 'Crimson Pro', serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    cursor: default;
+  }
+
+  /* === BACKGROUND FOREST === */
+  .forest-bg {
+    position: fixed; inset: 0; z-index: 0;
+    background: radial-gradient(ellipse at 50% 0%, #0d2e14 0%, #060f08 70%);
+    overflow: hidden;
+  }
+  .tree { position: absolute; bottom: 0; width: 0; height: 0; }
+  .tree::before {
+    content: '';
+    position: absolute;
+    border-left: solid transparent;
+    border-right: solid transparent;
+    border-bottom: solid;
+    bottom: 0;
+  }
+  .firefly {
+    position: absolute;
+    width: 3px; height: 3px;
+    border-radius: 50%;
+    background: #ffe870;
+    box-shadow: 0 0 6px 2px rgba(255,232,80,0.7);
+    animation: float linear infinite;
+  }
+  @keyframes float {
+    0%   { transform: translate(0,0) scale(1); opacity:0; }
+    20%  { opacity: 1; }
+    50%  { transform: translate(var(--dx), var(--dy)) scale(1.3); }
+    80%  { opacity: 0.6; }
+    100% { transform: translate(calc(var(--dx)*1.5), calc(var(--dy)*2)) scale(0.5); opacity:0; }
+  }
+
+  /* === MAIN WRAPPER === */
+  #app {
+    position: relative; z-index: 1;
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+
+  /* === SCREENS === */
+  .screen { display: none; width: 100%; max-width: 860px; animation: fadeIn 0.6s ease; }
+  .screen.active { display: block; }
+  @keyframes fadeIn { from { opacity:0; transform: translateY(20px); } to { opacity:1; transform:none; } }
+
+  /* === INTRO SCREEN === */
+  #intro-screen { text-align: center; }
+  .title-wrap {
+    background: linear-gradient(180deg, rgba(10,26,14,0.95) 0%, rgba(10,26,14,0.85) 100%);
+    border: 2px solid var(--gold);
+    border-radius: 4px;
+    padding: 50px 40px;
+    box-shadow: 0 0 60px rgba(74,158,74,0.15), inset 0 0 40px rgba(0,0,0,0.5);
+    position: relative;
+  }
+  .title-wrap::before, .title-wrap::after {
+    content: '❧';
+    position: absolute;
+    color: var(--gold);
+    font-size: 24px;
+    top: 12px;
+  }
+  .title-wrap::before { left: 16px; }
+  .title-wrap::after  { right: 16px; transform: scaleX(-1); }
+
+  h1 {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(22px, 5vw, 42px);
+    color: var(--gold-light);
+    text-shadow: 0 0 30px rgba(201,168,76,0.5), 0 2px 4px #000;
+    letter-spacing: 2px;
+    line-height: 1.3;
+    margin-bottom: 8px;
+  }
+  .subtitle {
+    font-size: 15px;
+    color: rgba(245,232,200,0.5);
+    font-style: italic;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 30px;
+  }
+  .lore {
+    color: rgba(245,232,200,0.85);
+    font-size: 17px;
+    line-height: 1.8;
+    max-width: 580px;
+    margin: 0 auto 36px;
+    font-style: italic;
+  }
+  .progress-bar-wrap { margin-bottom: 28px; }
+  .progress-label { color: var(--gold); font-size: 13px; letter-spacing: 2px; margin-bottom: 8px; }
+  .progress-track {
+    height: 6px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--forest-green), var(--gold));
+    border-radius: 3px;
+    transition: width 0.6s cubic-bezier(.4,0,.2,1);
+    width: 0%;
+  }
+
+  .btn-start {
+    display: inline-block;
+    padding: 16px 52px;
+    background: linear-gradient(135deg, var(--forest-green), #1a4a1a);
+    color: var(--gold-light);
+    border: 1px solid var(--gold);
+    border-radius: 3px;
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 15px;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.3s;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+    text-transform: uppercase;
+  }
+  .btn-start:hover {
+    background: linear-gradient(135deg, #3a7a3a, #2d6a2d);
+    box-shadow: 0 0 30px rgba(74,158,74,0.4);
+    transform: translateY(-2px);
+  }
+
+  /* === QUESTION SCREEN === */
+  #question-screen .q-header {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+  .q-num {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 12px;
+    color: var(--gold);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .q-text {
+    background: linear-gradient(180deg, rgba(10,26,14,0.97), rgba(10,26,14,0.92));
+    border: 1px solid rgba(201,168,76,0.4);
+    border-radius: 3px;
+    padding: 28px 32px;
+    color: var(--parchment);
+    font-size: clamp(15px, 2.5vw, 19px);
+    line-height: 1.7;
+    font-style: italic;
+    text-align: center;
+    box-shadow: 0 0 40px rgba(0,0,0,0.6);
+    margin-bottom: 32px;
+  }
+
+  /* === 4 PATHS === */
+  .paths-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .path-card {
+    position: relative;
+    background: linear-gradient(135deg, rgba(15,35,18,0.95), rgba(8,20,10,0.98));
+    border: 1px solid rgba(74,158,74,0.3);
+    border-radius: 4px;
+    padding: 0;
+    cursor: pointer;
+    transition: all 0.25s;
+    overflow: hidden;
+    min-height: 140px;
+    display: flex; flex-direction: column;
+  }
+  .path-card:hover {
+    border-color: var(--gold);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.6), 0 0 20px rgba(74,158,74,0.2);
+  }
+  .path-header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 14px 18px 10px;
+    border-bottom: 1px solid rgba(74,158,74,0.15);
+  }
+  .path-icon { font-size: 22px; }
+  .path-label {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 11px;
+    color: var(--gold);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .path-answer {
+    padding: 14px 18px 18px;
+    color: rgba(245,232,200,0.88);
+    font-size: 15px;
+    line-height: 1.55;
+    flex: 1;
+  }
+
+  /* Feedback states */
+  .path-card.correct {
+    border-color: var(--leaf) !important;
+    background: linear-gradient(135deg, rgba(20,70,20,0.95), rgba(10,40,10,0.98)) !important;
+    animation: correctPulse 0.5s ease;
+  }
+  .path-card.wrong {
+    border-color: var(--danger-light) !important;
+    background: linear-gradient(135deg, rgba(80,10,10,0.95), rgba(40,5,5,0.98)) !important;
+    animation: shake 0.4s ease;
+  }
+  .path-card.disabled { pointer-events: none; opacity: 0.4; }
+
+  @keyframes correctPulse {
+    0%   { box-shadow: 0 0 0 rgba(74,158,74,0); }
+    50%  { box-shadow: 0 0 40px rgba(74,158,74,0.7); }
+    100% { box-shadow: 0 0 20px rgba(74,158,74,0.3); }
+  }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20%     { transform: translateX(-8px); }
+    40%     { transform: translateX(8px); }
+    60%     { transform: translateX(-5px); }
+    80%     { transform: translateX(5px); }
+  }
+
+  /* === DEATH SCREEN === */
+  #death-screen { text-align: center; }
+  .death-box {
+    background: linear-gradient(180deg, rgba(30,5,5,0.97), rgba(10,0,0,0.97));
+    border: 2px solid var(--danger);
+    border-radius: 4px;
+    padding: 50px 40px;
+    box-shadow: 0 0 80px rgba(139,26,26,0.4), inset 0 0 40px rgba(0,0,0,0.6);
+  }
+  .death-icon { font-size: 60px; margin-bottom: 20px; animation: deathPulse 1.5s ease infinite; }
+  @keyframes deathPulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.6;transform:scale(0.95)} }
+  h2.death-title {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(20px, 4vw, 32px);
+    color: var(--danger-light);
+    text-shadow: 0 0 20px rgba(224,80,80,0.6);
+    margin-bottom: 12px;
+  }
+  .death-msg {
+    color: rgba(245,232,200,0.7);
+    font-size: 17px;
+    font-style: italic;
+    line-height: 1.7;
+    max-width: 500px;
+    margin: 0 auto 16px;
+  }
+  .death-explanation {
+    background: rgba(255,255,255,0.04);
+    border-left: 3px solid var(--danger);
+    padding: 16px 20px;
+    margin: 20px auto;
+    max-width: 560px;
+    text-align: left;
+    color: rgba(245,232,200,0.85);
+    font-size: 15px;
+    line-height: 1.65;
+    border-radius: 0 4px 4px 0;
+  }
+  .death-explanation strong { color: var(--danger-light); }
+  .btn-restart {
+    display: inline-block;
+    padding: 14px 44px;
+    background: linear-gradient(135deg, var(--danger), #5a0a0a);
+    color: #f5e8c8;
+    border: 1px solid var(--danger-light);
+    border-radius: 3px;
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 13px;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.3s;
+    margin-top: 10px;
+  }
+  .btn-restart:hover { background: linear-gradient(135deg, #c02020, #8b1a1a); transform:translateY(-2px); box-shadow: 0 0 20px rgba(224,80,80,0.3); }
+
+  /* === WIN SCREEN === */
+  #win-screen { text-align: center; }
+  .win-box {
+    background: linear-gradient(180deg, rgba(5,25,8,0.97), rgba(2,12,4,0.97));
+    border: 2px solid var(--gold);
+    border-radius: 4px;
+    padding: 50px 40px;
+    box-shadow: 0 0 80px rgba(201,168,76,0.3), inset 0 0 40px rgba(0,0,0,0.5);
+  }
+  .win-icon { font-size: 64px; margin-bottom: 20px; animation: winFloat 2s ease infinite; }
+  @keyframes winFloat { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+  h2.win-title {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(20px, 4vw, 34px);
+    color: var(--gold-light);
+    text-shadow: 0 0 30px rgba(201,168,76,0.6);
+    margin-bottom: 12px;
+  }
+  .win-msg {
+    color: rgba(245,232,200,0.8);
+    font-size: 18px;
+    font-style: italic;
+    line-height: 1.7;
+    max-width: 520px;
+    margin: 0 auto 30px;
+  }
+  .win-stars { font-size: 36px; letter-spacing: 8px; margin-bottom: 24px; }
+  .btn-play-again {
+    display: inline-block;
+    padding: 15px 48px;
+    background: linear-gradient(135deg, #8a6a10, #5a4408);
+    color: var(--gold-light);
+    border: 1px solid var(--gold);
+    border-radius: 3px;
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 13px;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  .btn-play-again:hover { background: linear-gradient(135deg, var(--gold), #8a6a10); color:#1a0a00; transform:translateY(-2px); }
+
+  /* ornamental divider */
+  .divider { color: var(--gold); font-size: 18px; letter-spacing: 8px; margin: 16px 0; opacity: 0.5; }
+
+  @media (max-width: 560px) {
+    .paths-grid { grid-template-columns: 1fr; }
+    .title-wrap, .death-box, .win-box { padding: 32px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="forest-bg" id="forestBg"></div>
+
+<div id="app">
+
+  <!-- INTRO -->
+  <div class="screen active" id="intro-screen">
+    <div class="title-wrap">
+      <h1>La Quête de<br>la Forêt Éternelle</h1>
+      <div class="subtitle">Un voyage au cœur de la déforestation</div>
+      <div class="divider">✦ ✦ ✦</div>
+      <p class="lore">
+        Voyageur, la forêt primordiale est en danger. Pour traverser ses dix épreuves sacrées,
+        tu devras choisir le bon chemin parmi quatre. Une seule voie mène à la lumière —
+        les trois autres t'engloutissent dans les ténèbres. Commence depuis le début si tu trébuches.
+      </p>
+      <div class="progress-bar-wrap" id="intro-progress" style="display:none">
+        <div class="progress-label" id="progress-label">PROGRESSION</div>
+        <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+      </div>
+      <button class="btn-start" onclick="startGame()">⚔ Entrer dans la Forêt</button>
+    </div>
+  </div>
+
+  <!-- QUESTION -->
+  <div class="screen" id="question-screen">
+    <div class="q-header">
+      <div class="q-num" id="q-num">Épreuve 1 / 10</div>
+    </div>
+    <div class="q-text" id="q-text"></div>
+    <div class="paths-grid" id="paths-grid"></div>
+  </div>
+
+  <!-- DEATH -->
+  <div class="screen" id="death-screen">
+    <div class="death-box">
+      <div class="death-icon">💀</div>
+      <h2 class="death-title">Tu as péri dans la forêt…</h2>
+      <p class="death-msg" id="death-msg"></p>
+      <div class="death-explanation" id="death-explanation"></div>
+      <button class="btn-restart" onclick="restartGame()">↺ Recommencer depuis le début</button>
+    </div>
+  </div>
+
+  <!-- WIN -->
+  <div class="screen" id="win-screen">
+    <div class="win-box">
+      <div class="win-icon">🌿</div>
+      <h2 class="win-title">La Forêt est Sauvée !</h2>
+      <div class="win-stars">⭐⭐⭐</div>
+      <p class="win-msg">
+        Remarquable, Gardien de la Forêt ! Tu as répondu aux dix épreuves avec sagesse.
+        La forêt éternelle s'incline devant ta connaissance. Le monde a besoin de toi.
+      </p>
+      <button class="btn-play-again" onclick="restartGame()">🌱 Rejouer</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const PATHS_ICONS = ['🌲', '🍃', '🌿', '🌱'];
+const PATHS_LABELS = ['Chemin du Nord', 'Chemin du Sud', 'Chemin de l\'Est', 'Chemin de l\'Ouest'];
+
+const questions = [
+  {
+    q: "Quel est le principal moteur mondial de la déforestation tropicale selon les données ?",
+    answers: [
+      "L'urbanisation et la construction de villes en zones forestières",
+      "L'agriculture industrielle et l'élevage intensif à grande échelle",
+      "L'exploitation minière artisanale dans les forêts tropicales",
+      "L'extraction de bois de chauffage par les populations locales"
+    ],
+    correct: 1,
+    explanation: "<strong>Bonne réponse :</strong> L'agriculture industrielle et l'élevage (soja, huile de palme, bœuf, cacao) représentent environ 80 % de la déforestation tropicale mondiale, bien devant l'exploitation minière ou l'urbanisation."
+  },
+  {
+    q: "Pourquoi la culture du soja au Brésil est-elle citée comme un problème mondial qui nous concerne directement ?",
+    answers: [
+      "Parce que le soja brésilien est transporté par des navires polluants qui réchauffent les océans",
+      "Parce que la grande majorité du soja brésilien est exportée pour nourrir le bétail en Europe et en Asie",
+      "Parce que les pesticides du soja contaminent les fleuves amazoniens jusqu'à l'Atlantique Nord",
+      "Parce que le soja brésilien concurrence directement les cultures européennes en prix"
+    ],
+    correct: 1,
+    explanation: "<strong>Bonne réponse :</strong> Environ 70 à 80 % du soja cultivé en déforestant l'Amazonie sert à nourrir le bétail européen et asiatique. En consommant de la viande d'élevage, les citoyens du monde entier sont indirectement responsables de cette déforestation."
+  },
+  {
+    q: "Quel métal critique, essentiel pour les batteries de voitures électriques, est un moteur majeur de déforestation en Indonésie ?",
+    answers: [
+      "Le cobalt, extrait massivement dans les forêts de Bornéo",
+      "Le lithium, dont les mines détruisent les forêts de Sumatra",
+      "Le nickel, dont l'extraction ravage les forêts tropicales indonésiennes",
+      "Le manganèse, exploité en Papouasie-Nouvelle-Guinée"
+    ],
+    correct: 2,
+    explanation: "<strong>Bonne réponse :</strong> Le nickel est un composant clé des batteries lithium-ion (NMC). L'Indonésie, premier producteur mondial, détruit massivement ses forêts tropicales de Sulawesi et Halmahera pour l'exploiter — paradoxe de la « transition verte »."
+  },
+  {
+    q: "Quel est le lien biologique direct entre la déforestation et l'émergence de nouvelles maladies infectieuses chez l'être humain ?",
+    answers: [
+      "La déforestation libère des virus anciens piégés dans la glace et les sols forestiers",
+      "La destruction des forêts pousse les animaux sauvages (réservoirs de virus) à se rapprocher des humains, facilitant les zoonoses",
+      "Les arbres coupés libèrent des spores fongiques pathogènes dans l'atmosphère",
+      "La déforestation réduit la biodiversité microbienne du sol, rendant les humains plus vulnérables"
+    ],
+    correct: 1,
+    explanation: "<strong>Bonne réponse :</strong> Quand les habitats naturels sont détruits, les animaux sauvages (chauves-souris, rongeurs, primates) porteurs de virus se déplacent et entrent en contact avec les humains. Ebola, Nipah, et potentiellement le COVID-19 seraient liés à ce phénomène de fragmentation forestière."
+  },
+  {
+    q: "Que désigne-t-on par le terme « point de bascule » (tipping point) dans le contexte de l'écosystème amazonien ?",
+    answers: [
+      "Le moment où les prix du bois tropical deviennent plus rentables que ceux des cultures agricoles",
+      "Le seuil de déforestation (estimé à ~20-25 %) au-delà duquel l'Amazonie ne peut plus générer ses propres pluies et bascule en savane",
+      "L'instant où les feux de forêt deviennent incontrôlables même avec les moyens modernes de lutte",
+      "Le niveau de CO₂ atmosphérique déclenchant une mort massive des arbres tropicaux"
+    ],
+    correct: 1,
+    explanation: "<strong>Bonne réponse :</strong> L'Amazonie génère elle-même 50 à 60 % de ses propres précipitations via « rivières volantes ». Si la déforestation dépasse ~20-25 % du biome, ce cycle s'effondre : la forêt ne peut plus se régénérer et bascule irréversiblement en savane sèche (cerrado)."
+  },
+  {
+    q: "Quel est l'objectif principal du règlement européen sur la déforestation (EUDR) concernant les produits importés dans l'UE ?",
+    answers: [
+      "Taxer les importations de pays qui dépassent leurs quotas de déforestation annuels",
+      "Interdire les importations de bovins et de soja en provenance des zones tropicales",
+      "Exiger des entreprises qu'elles prouvent que leurs produits n'ont pas contribué à la déforestation après 2020",
+      "Imposer un label obligatoire indiquant le taux de déforestation associé à chaque produit"
+    ],
+    correct: 2,
+    explanation: "<strong>Bonne réponse :</strong> L'EUDR (applicable depuis 2023-2024) oblige les entreprises important soja, bœuf, huile de palme, cacao, café, bois et caoutchouc à prouver, via géolocalisation et audits, que leurs produits ne proviennent pas de terres déforestées après le 31 décembre 2020."
+  },
+  {
+    q: "Selon la conclusion de la présentation, quel pouvoir concret détiennent les citoyens et les consommateurs pour ralentir la déforestation ?",
+    answers: [
+      "Voter pour des lois interdisant l'importation de tout produit agricole tropical",
+      "Réduire leur consommation de viande, d'huile de palme et choisir des produits certifiés durables",
+      "Financer directement les associations de protection des forêts par des dons réguliers",
+      "Rejoindre des mouvements de désobéissance civile contre les multinationales agro-alimentaires"
+    ],
+    correct: 1,
+    explanation: "<strong>Bonne réponse :</strong> Réduire sa consommation de viande d'élevage intensif, éviter l'huile de palme non certifiée et privilégier les labels durables (FSC, RSPO) sont les leviers consommateurs les plus directs et les plus documentés pour réduire la pression sur les forêts tropicales."
+  },
+  {
+    q: "Quelle est la part approximative de la déforestation tropicale causée par l'agriculture et l'élevage industriels ?",
+    answers: [
+      "Environ 30 à 40 %",
+      "Environ 50 à 60 %",
+      "Environ 70 à 80 %",
+      "Quasiment 95 à 100 %"
+    ],
+    correct: 2,
+    explanation: "<strong>Bonne réponse :</strong> Selon les données de la FAO et du WWF, l'agriculture commerciale (soja, élevage bovin, huile de palme, cacao) est responsable de 70 à 80 % de la déforestation tropicale mondiale. C'est le premier facteur, loin devant l'exploitation forestière ou l'urbanisation."
+  },
+  {
+    q: "Comment la destruction de forêts dans l'hémisphère Sud peut-elle avoir des conséquences directes sur les rendements agricoles en Europe ?",
+    answers: [
+      "Via l'augmentation des températures mondiales qui perturbe les régimes de pluie européens",
+      "En libérant du CO₂ qui acidifie les pluies et détruit les cultures céréalières européennes",
+      "Par la propagation d'insectes ravageurs tropicaux qui migrent vers le nord avec le réchauffement",
+      "En réduisant les exportations alimentaires tropicales, forçant les agriculteurs européens à produire plus"
+    ],
+    correct: 0,
+    explanation: "<strong>Bonne réponse :</strong> La déforestation libère d'énormes quantités de CO₂ et perturbe les cycles de l'eau régionaux. Ces changements contribuent au réchauffement climatique global qui modifie les précipitations, multiplie les sécheresses et canicules en Europe, affectant directement les rendements agricoles européens."
+  },
+  {
+    q: "De quelle manière les nouvelles technologies comme les satellites et l'IA aident-elles à lutter contre l'exploitation forestière illégale ?",
+    answers: [
+      "En identifiant automatiquement les espèces d'arbres les plus menacées pour les protéger en priorité",
+      "En calculant en temps réel le bilan carbone de chaque exploitation forestière autorisée",
+      "En détectant quasi en temps réel les zones de déforestation et en alertant les autorités pour intervenir rapidement",
+      "En traçant les grumes illégales grâce à des puces RFID insérées dans les troncs abattus"
+    ],
+    correct: 2,
+    explanation: "<strong>Bonne réponse :</strong> Des systèmes comme Global Forest Watch (WRI) ou DETER (INPE au Brésil) utilisent des satellites et l'IA pour détecter les déboisements en temps quasi réel (quelques jours). Ces alertes permettent aux autorités environnementales d'intervenir rapidement contre l'exploitation illégale."
+  }
+];
+
+let currentQ = 0;
+let answered = false;
+
+function buildForest() {
+  const bg = document.getElementById('forestBg');
+  // Trees
+  const treesHtml = Array.from({length: 18}, (_, i) => {
+    const x = (i / 17) * 100;
+    const h = 120 + Math.random() * 180;
+    const w = 40 + Math.random() * 60;
+    const hue = 100 + Math.random() * 40;
+    const light = 8 + Math.random() * 12;
+    return `<div class="tree" style="left:${x}%;bottom:0">
+      <div style="position:absolute;bottom:0;width:0;height:0;
+        border-left:${w/2}px solid transparent;
+        border-right:${w/2}px solid transparent;
+        border-bottom:${h}px solid hsl(${hue},40%,${light}%);
+        left:-${w/2}px;"></div>
+      <div style="position:absolute;bottom:${h*0.3}px;width:0;height:0;
+        border-left:${w*0.7/2}px solid transparent;
+        border-right:${w*0.7/2}px solid transparent;
+        border-bottom:${h*0.7}px solid hsl(${hue},45%,${light+3}%);
+        left:-${w*0.7/2}px;"></div>
+    </div>`;
+  }).join('');
+  // Fireflies
+  const ffHtml = Array.from({length: 20}, () => {
+    const x = Math.random() * 100;
+    const y = 20 + Math.random() * 70;
+    const dx = (Math.random() - 0.5) * 80;
+    const dy = -(20 + Math.random() * 60);
+    const dur = 4 + Math.random() * 6;
+    const delay = Math.random() * 8;
+    return `<div class="firefly" style="left:${x}%;top:${y}%;--dx:${dx}px;--dy:${dy}px;animation-duration:${dur}s;animation-delay:${delay}s"></div>`;
+  }).join('');
+  bg.innerHTML = treesHtml + ffHtml;
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function startGame() {
+  currentQ = 0;
+  showQuestion();
+}
+
+function restartGame() {
+  currentQ = 0;
+  showQuestion();
+}
+
+function showQuestion() {
+  answered = false;
+  showScreen('question-screen');
+  const data = questions[currentQ];
+  document.getElementById('q-num').textContent = `✦ Épreuve ${currentQ + 1} / ${questions.length} ✦`;
+  document.getElementById('q-text').textContent = data.q;
+
+  // Shuffle answers but keep track of correct one
+  const indices = [0,1,2,3];
+  const shuffled = [...indices].sort(() => Math.random() - 0.5);
+  const correctShuffledPos = shuffled.indexOf(data.correct);
+
+  const grid = document.getElementById('paths-grid');
+  grid.innerHTML = shuffled.map((origIdx, pos) => {
+    return `<div class="path-card" id="path-${pos}" onclick="choose(${pos}, ${pos === correctShuffledPos})">
+      <div class="path-header">
+        <span class="path-icon">${PATHS_ICONS[pos]}</span>
+        <span class="path-label">${PATHS_LABELS[pos]}</span>
+      </div>
+      <div class="path-answer">${data.answers[origIdx]}</div>
+    </div>`;
+  }).join('');
+}
+
+function choose(pos, isCorrect) {
+  if (answered) return;
+  answered = true;
+
+  const cards = document.querySelectorAll('.path-card');
+  cards.forEach((c, i) => {
+    if (i !== pos) c.classList.add('disabled');
+  });
+
+  const chosen = document.getElementById(`path-${pos}`);
+  chosen.classList.add(isCorrect ? 'correct' : 'wrong');
+
+  setTimeout(() => {
+    if (isCorrect) {
+      if (currentQ < questions.length - 1) {
+        currentQ++;
+        showQuestion();
+      } else {
+        showScreen('win-screen');
+      }
+    } else {
+      showDeath(pos);
+    }
+  }, 900);
+}
+
+function showDeath(pos) {
+  showScreen('death-screen');
+  const data = questions[currentQ];
+  const msgs = [
+    "Tu t'es enfoncé dans les marécages… et la forêt t'a englouti.",
+    "Le chemin semblait prometteur, mais un jaguar t'a surpris dans l'obscurité.",
+    "Tu as buté sur une liane cachée et chuté dans un ravin sans fond.",
+    "Des lianes venimeuses t'ont enlacé avant même que tu réalises ton erreur."
+  ];
+  document.getElementById('death-msg').textContent = msgs[pos % msgs.length];
+  document.getElementById('death-explanation').innerHTML = data.explanation;
+}
+
+buildForest();
+</script>
+</body>
+</html>
